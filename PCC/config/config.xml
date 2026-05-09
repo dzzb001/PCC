@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Root>
+<Device url="192.168.130.9:8000:admin:Syz@123++" platType="Hikvison_dev">
+<Channel id="11010800581314000316" chno="1" />
+</Device>
+<Device url="192.168.130.27:37777:admin:Syz@123++" platType="DaHua_dev">
+<Channel id="11010800581314000293" chno="0" />
+</Device>
+<Log Level="Debug" KeepDays="30" />
+</Root>
