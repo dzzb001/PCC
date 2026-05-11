@@ -26,17 +26,17 @@ long long CDaHuaDevice::Login(char* ip, int port, char* sUser, char* sPassword)
 
 	if (DAHUA_DEVICE_SDK::DevSdk_Login)
 	{
-		Poco::Logger::get("BallCenter").information("start login");
+		Poco::Logger::get("PCC").information("start login");
 		m_hLogin = DAHUA_DEVICE_SDK::DevSdk_Login(ip, port, sUser, sPassword);
 		if (m_hLogin >= 0)
 		{
-			Poco::Logger::get("BallCenter").information("登录设备成功%s, port %d", std::string(ip), port);
+			Poco::Logger::get("PCC").information("登录设备成功%s, port %d", std::string(ip), port);
 		}
 		else
 			return m_hLogin;
 	}
 	else {
-		Poco::Logger::get("BallCenter").information("登录设备失败%s, port %d", std::string(ip), port);
+		Poco::Logger::get("PCC").information("登录设备失败%s, port %d", std::string(ip), port);
 		return -1;
 	}
 	return m_hLogin;
@@ -94,14 +94,14 @@ int CDaHuaDevice::GetCameraParamInfo(int nCh, CameraOriginParam OriginInfo, PCam
 
 int CDaHuaDevice::SetCameraPtz(int nCh, CameraParam Info)
 {
-	Poco::Logger::get("BallCenter").information("start SetCameraPtz");
+	Poco::Logger::get("PCC").information("start SetCameraPtz");
 	stuPtz_position infoTemp = { 0 };
 	infoTemp.fPTZPan = Info.PitchAngle;
 	infoTemp.fPTZTilt = Info.Orientation;
 	infoTemp.fPTZZoom = Info.zoom;
 	if (DAHUA_DEVICE_SDK::DevSdk_SetPtz)
 	{
-		Poco::Logger::get("BallCenter").information("start SetCameraPtz1");
+		Poco::Logger::get("PCC").information("start SetCameraPtz1");
 		if (DAHUA_DEVICE_SDK::DevSdk_SetPtz(m_hLogin, nCh, infoTemp))
 		{
 			return 0;

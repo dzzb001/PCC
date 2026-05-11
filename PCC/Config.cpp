@@ -30,8 +30,8 @@ namespace Config
 
 		currentPathStr += "config/config.xml";
 
-		Poco::Logger::get("BallCenter").information("*******************************************************************************");
-		Poco::Logger::get("BallCenter").information("config path:<%s>", currentPathStr);
+		Poco::Logger::get("PCC").information("*******************************************************************************");
+		Poco::Logger::get("PCC").information("config path:<%s>", currentPathStr);
 
 		CMarkupSTL xml;
 		if (!xml.Load(currentPathStr.c_str()) || !xml.FindElem("Root"))
@@ -47,7 +47,7 @@ namespace Config
 			dev_node.platType = xml.GetAttrib("platType");
 			if (m_mapDevs.end() != m_mapDevs.find(dev_node.Url))
 			{
-				Poco::Logger::get("BallCenter").warning("[%s]该设备已经存在，忽略！", dev_node.Url);
+				Poco::Logger::get("PCC").warning("[%s]该设备已经存在，忽略！", dev_node.Url);
 				continue;
 			}
 
@@ -66,6 +66,19 @@ namespace Config
 			dev_node.port = std::atoi((vecStr[1].c_str()));
 			dev_node.user = vecStr[2];
 			dev_node.password = vecStr[3];
+
+			if (!strcmp(dev_node.platType.c_str(), "IVS3800"))
+			{
+				if (tokenizer.count() < 6)
+				{
+					Poco::Logger::get("PCC").warning("[%s]该设备已经存在，忽略！", dev_node.Url);
+					continue;
+				}
+				dev_node.httpIp = vecStr[4];
+				dev_node.httpPort = std::atoi((vecStr[5].c_str()));
+				dev_node.strCn = xml.GetAttrib("CN");
+			}
+
 			while (xml.FindChildElem("Channel"))
 			{
 				ChNode nodeCh; 
@@ -102,7 +115,7 @@ namespace Config
 		}
 
 		xml.OutOfElem();
-		Poco::Logger::get("BallCenter").information("*******************************************************************************");
+		Poco::Logger::get("PCC").information("*******************************************************************************");
 
 		return true;
 	}

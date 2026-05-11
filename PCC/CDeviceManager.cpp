@@ -22,7 +22,7 @@ void CALLBACK HaveReconnFunc(long long lLoginID, char* pchDVRIP, /*LONG*/long nD
 
 void CALLBACK DisConn(__int64 lLoginID, char* sFactory, char* pchDVRIP, long nDVRPort, __int64 dwUser)
 {
-	Poco::Logger::get("BallCenter").error("disconnect %s, %s, %d", std::string(sFactory), std::string(pchDVRIP), (int)nDVRPort);
+	Poco::Logger::get("pcc").error("disconnect %s, %s, %d", std::string(sFactory), std::string(pchDVRIP), (int)nDVRPort);
 }
 
 
@@ -87,14 +87,14 @@ void CDeviceManager::ExecCommand(std::string message)
 {
 	if (message.size() < sizeof(PanCommand))
 	{
-		Poco::Logger::get("BallCenter").warning("invalid data");
+		Poco::Logger::get("PCC").warning("invalid data");
 		return;
 	}
 
 	unsigned char* pDest = (unsigned char *)message.c_str();
 	if (pDest[0] != 0x95)
 	{
-		Poco::Logger::get("BallCenter").warning("invalid flags");
+		Poco::Logger::get("PCC").warning("invalid flags");
 		return;
 	}
 	
@@ -131,7 +131,7 @@ void CDeviceManager::ExecCommand(std::string message)
 		break;
 	}
 
-	Poco::Logger::get("BallCenter").debug("channel [%s]", strCh);
+	Poco::Logger::get("PCC").debug("channel [%s]", strCh);
 	std::cout << "channel:" << strCh << std::endl;
 	std::cout << "dwType:" << pCommand->dwType << std::endl;
 	//  step1 解析ptz结构体
@@ -167,7 +167,7 @@ void CDeviceManager::ExecCommand(std::string message)
 						{
 							PanCommand* panCommand = (PanCommand*)pDest;
 							pDevice->PtzControlEx(nCh, (_3rd_PTZControlType)panCommand->commandType, panCommand->fSpeed, panCommand->fSpeed, 0, panCommand->bStart);
-							Poco::Logger::get("BallCenter").information("%s commandType: %d, speed: %d, start: %d"
+							Poco::Logger::get("PCC").information("%s commandType: %d, speed: %d, start: %d"
 											, itorDev->second.platType
 											, (int)panCommand->commandType
 											, (int)panCommand->fSpeed
@@ -180,7 +180,7 @@ void CDeviceManager::ExecCommand(std::string message)
 							info.Orientation = ptzCommand->fT;
 							info.zoom = ptzCommand->fZ;
 							pDevice->SetCameraPtz(nCh, info);
-							Poco::Logger::get("BallCenter").information("%s setptz p: %d, t: %d, z: %d", itorDev->second.platType, (int)info.PitchAngle, (int)info.Orientation, info.zoom);
+							Poco::Logger::get("PCC").information("%s setptz p: %d, t: %d, z: %d", itorDev->second.platType, (int)info.PitchAngle, (int)info.Orientation, info.zoom);
 						}
 					}
 				}
@@ -189,7 +189,7 @@ void CDeviceManager::ExecCommand(std::string message)
 					{
 						PanCommand* panCommand = (PanCommand*)pDest;
 						itor->second->PtzControlEx(nCh, (_3rd_PTZControlType)panCommand->commandType, panCommand->fSpeed, panCommand->fSpeed, panCommand->fSpeed, panCommand->bStart);
-						Poco::Logger::get("BallCenter").information("%s commandType: %d, speed: %d, start: %d"
+						Poco::Logger::get("PCC").information("%s commandType: %d, speed: %d, start: %d"
 							, itorDev->second.platType
 							, (int)panCommand->commandType
 							, (int)panCommand->fSpeed
@@ -202,20 +202,20 @@ void CDeviceManager::ExecCommand(std::string message)
 						info.Orientation = ptzCommand->fT;
 						info.zoom = ptzCommand->fZ;
 						itor->second->SetCameraPtz(nCh, info);
-						Poco::Logger::get("BallCenter").information("%s setptz p: %d, t: %d, z: %d", itorDev->second.platType, (int)info.PitchAngle, (int)info.Orientation, info.zoom);
+						Poco::Logger::get("PCC").information("%s setptz p: %d, t: %d, z: %d", itorDev->second.platType, (int)info.PitchAngle, (int)info.Orientation, info.zoom);
 					}
 				}
 			}
 			else {
-				Poco::Logger::get("BallCenter").warning("ChNode not find this channel [%s]", strCh);
+				Poco::Logger::get("PCC").warning("ChNode not find this channel [%s]", strCh);
 			}
 		}
 		else {
-			Poco::Logger::get("BallCenter").warning("ChDev not find this dev [%s]", key);
+			Poco::Logger::get("PCC").warning("ChDev not find this dev [%s]", key);
 		}
 	}
 	else {
-		Poco::Logger::get("BallCenter").warning("devmap not find this channel [%s]", strCh);
+		Poco::Logger::get("PCC").warning("devmap not find this channel [%s]", strCh);
 	}
 }
 
@@ -334,14 +334,14 @@ bool CDeviceManager::LoadDecodeLibray(const char* cTag, fDisConn cbDisConnect, _
 	{
 		if (DAHUA_DEVICE_SDK::LoadDecodeSDK())
 		{
-			Poco::Logger::get("BallCenter").information(std::string("call dahua dev sdk init ret"));
+			Poco::Logger::get("PCC").information(std::string("call dahua dev sdk init ret"));
 			int ret = DAHUA_DEVICE_SDK::DevSdk_Init(cbDisConnect, dwUser);
-			Poco::Logger::get("BallCenter").information(std::string("dahua dev sdk init ret %d", ret));
+			Poco::Logger::get("PCC").information(std::string("dahua dev sdk init ret %d", ret));
 			DAHUA_DEVICE_SDK::DevSdk_SetAutoReconnect(HaveReconnFunc, dwUser);
 			return true;
 		}
 		else {
-			Poco::Logger::get("BallCenter").error(std::string("dahua dev sdk init failed"));
+			Poco::Logger::get("PCC").error(std::string("dahua dev sdk init failed"));
 			return false;
 		}
 	}
@@ -350,11 +350,11 @@ bool CDeviceManager::LoadDecodeLibray(const char* cTag, fDisConn cbDisConnect, _
 		if (HIKVISION_DEVICE_SDK::LoadDecodeSDK())
 		{
 			int ret = HIKVISION_DEVICE_SDK::DevSdk_Init(cbDisConnect, dwUser);
-			Poco::Logger::get("BallCenter").information(std::string("hik dev sdk init ret %d", ret));
+			Poco::Logger::get("PCC").information(std::string("hik dev sdk init ret %d", ret));
 			return true;
 		}
 		else {
-			Poco::Logger::get("BallCenter").error(std::string("hik dev sdk init failed"));
+			Poco::Logger::get("PCC").error(std::string("hik dev sdk init failed"));
 			return false;
 		}
 	}
@@ -370,6 +370,11 @@ bool CDeviceManager::LoadDecodeLibray(const char* cTag, fDisConn cbDisConnect, _
 			Log(Tool::Debug, "uniview dev sdk init failed");
 			return false;
 		}*/
+	}
+	else if (!strcmp("IVS3800", cTag))
+	{
+		Poco::Logger::get("PCC").error(std::string("hik dev sdk init failed"));
+		return true;
 	}
 	else
 		return false;
@@ -395,10 +400,10 @@ std::shared_ptr<CDeviceInterface>  CDeviceManager::CreateDevice(DevNode dev)
 		lRet = pDevice->Login((char*)dev.ip.c_str(), dev.port, (char*)dev.user.c_str(), (char*)dev.password.c_str());
 		if (0 > lRet)
 		{
-			Poco::Logger::get("BallCenter").error("login %s, %s failed", dev.platType, dev.ip);
+			Poco::Logger::get("pcc").error("login %s, %s failed", dev.platType, dev.ip);
 			return nullptr;
 		}
-		Poco::Logger::get("BallCenter").information("login %s, %s sucess", dev.platType, dev.ip);
+		Poco::Logger::get("pcc").information("login %s, %s sucess", dev.platType, dev.ip);
 	}
 	else
 		return nullptr;

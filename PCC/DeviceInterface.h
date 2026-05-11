@@ -84,17 +84,12 @@ public:
 	int     GetRef() { return m_nRefCount; }
 
 public:
-	//std::map<int, std::shared_ptr<CDecodeInterface>> m_mapChannels;
 	eDviceType nType;
-
-	//std::thread       m_pThread;
-	//bool			  m_bWork;
 
 	long long	      m_hLogin; //登录返回句柄
 	std::mutex		  m_mutexRef;
 	int				  m_nRefCount;			 //引用计数
 
-	//bool			  m_bActiveLogin;		 //是否调用控制登录
 	std::mutex		  m_mutexLogin;
 };
 

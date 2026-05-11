@@ -36,11 +36,17 @@ source_group("HikDev" FILES ${GLOBHikDev})
 file(GLOB GLOBDahuaDev "./PCC/DahuaDev/*.cpp" "./PCC/DahuaDev/*.h")
 source_group("DahuaDev" FILES ${GLOBDahuaDev})
 
+#华为IVS3800平台
+file(GLOB GLOBIVS3800 "./PCC/IVS3800/*.cpp" "./PCC/IVS3800/*.h")
+source_group("IVS3800" FILES ${GLOBIVS3800})
+
+
 add_executable (PCC ${MAIN_SOURCES}
 							${GLOBThrdSdk}
 							${GLOBUdpServer}
 							${GLOBHikDev}
 							${GLOBDahuaDev}
+							${GLOBIVS3800}
 							)
 
 target_include_directories(PCC PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}

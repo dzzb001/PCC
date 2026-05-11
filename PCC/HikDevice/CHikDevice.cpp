@@ -31,14 +31,14 @@ long long CHikDevice::Login(char* ip, int port, char* sUser, char* sPassword)
 		m_hLogin = HIKVISION_DEVICE_SDK::DevSdk_Login(ip, port, sUser, sPassword);
 		if (m_hLogin >= 0)
 		{
-			Poco::Logger::get("BallCenter").information("登录设备成功%s, port %d", std::string(ip), port);
+			Poco::Logger::get("PCC").information("登录设备成功%s, port %d", std::string(ip), port);
 			return m_hLogin;
 		}
 		else
 			return m_hLogin;
 	}
 	else {
-		Poco::Logger::get("BallCenter").information("登录设备失败%s, port %d", std::string(ip), port);
+		Poco::Logger::get("PCC").information("登录设备失败%s, port %d", std::string(ip), port);
 		return -1;
 	}
 }
@@ -110,17 +110,17 @@ int	CHikDevice::GetCameraParamInfo(int nCh, CameraOriginParam OriginInfo, PCamer
 
 int	CHikDevice::SetCameraPtz(int nCh, CameraParam Info)
 {
-	Poco::Logger::get("BallCenter").information("hik start SetCameraPtz");
+	Poco::Logger::get("PCC").information("hik start SetCameraPtz");
 	stuPtz_position infoTemp = { 0 };
 	infoTemp.fPTZPan = Info.PitchAngle;
 	infoTemp.fPTZTilt = Info.Orientation;
 	infoTemp.fPTZZoom = Info.zoom;
 	if (HIKVISION_DEVICE_SDK::DevSdk_SetPtz)
 	{
-		Poco::Logger::get("BallCenter").information("hik start SetCameraPtz 1");
+		Poco::Logger::get("PCC").information("hik start SetCameraPtz 1");
 		if (HIKVISION_DEVICE_SDK::DevSdk_SetPtz(m_hLogin, nCh, infoTemp))
 		{
-			Poco::Logger::get("BallCenter").information("hik start SetCameraPtz 2");
+			Poco::Logger::get("PCC").information("hik start SetCameraPtz 2");
 			return 0;
 		}
 	}

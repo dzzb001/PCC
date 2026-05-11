@@ -64,7 +64,7 @@ int PCCApp::InitLog()
     }
 
     // 创建一个Logger
-    Poco::Logger& logger = Poco::Logger::get("BallCenter");
+    Poco::Logger& logger = Poco::Logger::get("PCC");
 
     // 创建一个文件通道
     Poco::AutoPtr<Poco::FileChannel> pFileChannel(new Poco::FileChannel);

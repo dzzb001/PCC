@@ -1,12 +1,6 @@
 #pragma once
 #include "DeviceInterface.h"
 
-/*
-* 功能：
-* 1、登录设备，查询设备channel。
-* 2、通过mqtt上报设备channel
-* 3、通过mqtt上报设备心跳（只上报在线的channel)
-*/
 class CDaHuaDevice : public CDeviceInterface 
 {
 public:
