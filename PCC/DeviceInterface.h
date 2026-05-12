@@ -71,6 +71,7 @@ public:
 	virtual int       DevSdk_PtzRelease(stuPanEx Info) = 0;
 
 	virtual int	  PtzControlEx(int nCh, _3rd_PTZControlType dwPTZCommand, long lParam1, long lParam2, long lParam3, bool bStop) = 0;
+	virtual int	  PtzControlEx(std::string strCh, _3rd_PTZControlType dwPTZCommand, long lParam1, long lParam2, long lParam3, bool bStop) { return -1; }
 	/*****************************************************************************/
 
 	void    Ref() { 

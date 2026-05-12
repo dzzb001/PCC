@@ -52,15 +52,27 @@ add_executable (PCC ${MAIN_SOURCES}
 target_include_directories(PCC PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
 ${CMAKE_CURRENT_SOURCE_DIR}/Net
 ${CMAKE_POCO_DIR}/include
+"C:/Program Files/OpenSSL-Win64/include"
 )
 
-target_compile_definitions(PCC PRIVATE _CONSOLE)
+target_compile_definitions(PCC PRIVATE _CONSOLE WIN32_LEAN_AND_MEAN _WINSOCKAPI_)
 	
 if(WIN32)
-target_link_libraries(PCC PUBLIC
-	${CMAKE_POCO_DIR}/lib/PocoFoundation.lib
-	${CMAKE_POCO_DIR}/lib/PocoNet.lib
-	${CMAKE_POCO_DIR}/lib/PocoUtil.lib
+	# 暂时使用 Release 库进行测试
+	set(POCO_LIBS
+		"${CMAKE_POCO_DIR}/lib/PocoFoundation.lib"
+		"${CMAKE_POCO_DIR}/lib/PocoNet.lib"
+		"${CMAKE_POCO_DIR}/lib/PocoNetSSL.lib"
+		"${CMAKE_POCO_DIR}/lib/PocoCrypto.lib"
+		"${CMAKE_POCO_DIR}/lib/PocoUtil.lib"
+		"${CMAKE_POCO_DIR}/lib/PocoJSON.lib"
+		"${CMAKE_POCO_DIR}/lib/PocoXML.lib"
+	)
+	
+	target_link_libraries(PCC PUBLIC
+		${POCO_LIBS}
+		"C:/Program Files/OpenSSL-Win64/lib/libssl.lib"
+		"C:/Program Files/OpenSSL-Win64/lib/libcrypto.lib"
 	)
 elseif(UNIX)
 target_link_libraries(PCC PUBLIC
