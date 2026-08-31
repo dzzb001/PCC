@@ -37,7 +37,7 @@ typedef struct _ChNode {
 //设备节点
 typedef struct _DevNode {
 	std::string Url;//ip：port：user：paasword 组合的字符串,ivs3800稍有区别
-	std::string platType; // "Hikvison_dev"/ "Dahua_dev"
+	std::string platType; // "Hikvison_dev"/ "Dahua_dev"/"IVS3800"
 	std::string ip;
 	unsigned int port;
 	std::string user;

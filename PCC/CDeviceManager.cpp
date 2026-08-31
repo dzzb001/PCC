@@ -7,8 +7,11 @@
 #include "HikDevice/CHikDevice.h"
 #include "DahuaDev/Dahua_dev_Interface.h"
 #include "DahuaDev/DaHuaDevice.h"
+#include "IVS3800/IVS3800Plat.h"
+#include "GB_Plat/GBPlat.h"
 
 #include "Config.h"
+#include "cJSON.h"
 
 CDeviceManager CDeviceManager::s_DeviceManager;
 
@@ -151,6 +154,17 @@ void CDeviceManager::ExecCommand(std::string message)
 		if (itorDev != Config::CConfig::GetInstance().m_mapDevs.end()) {
 			auto itorCh = itorDev->second.m_mapChNode.find(strCh);
 			if (itorCh != itorDev->second.m_mapChNode.end()) {
+				bool bIvsPlat = false; //ivs 和国标平台ch使用的都是字符串
+				if (!strcmp("IVS3800", itorDev->second.platType.c_str()))
+				{
+					bIvsPlat = true;
+				}
+				if (!strcmp("VideoGbPlat", itorDev->second.platType.c_str()))
+				{
+					bIvsPlat = true;
+				}
+				std::cout << itorDev->second.platType.c_str() << std::endl;
+
 				nCh = itorCh->second.ChNo;
 				//查看是否创建此设备
 				auto itor = m_mapDevs.find(key);
@@ -163,15 +177,62 @@ void CDeviceManager::ExecCommand(std::string message)
 						if (!pDevice)
 							return;
 
+						if (bIvsPlat)
+						{
+							if (pCommand->dwType == 1)
+							{
+								PanCommand* panCommand = (PanCommand*)pDest;
+								pDevice->PtzControlEx(strCh, (_3rd_PTZControlType)panCommand->commandType, panCommand->fSpeed, panCommand->fSpeed, 0, panCommand->bStart);
+								Poco::Logger::get("PCC").information("%s commandType: %d, speed: %d, start: %d"
+									, itorDev->second.platType
+									, (int)panCommand->commandType
+									, (int)panCommand->fSpeed
+									, (int)panCommand->bStart);
+							}
+							else if (pCommand->dwType == 2) {
+								PTZCommand* ptzCommand = (PTZCommand*)pDest;
+								CameraParam info = { 0 };
+								info.PitchAngle = ptzCommand->fP;
+								info.Orientation = ptzCommand->fT;
+								info.zoom = ptzCommand->fZ;
+								pDevice->SetCameraPtz(strCh, info);
+								Poco::Logger::get("PCC").information("%s setptz p: %d, t: %d, z: %d", itorDev->second.platType, (int)info.PitchAngle, (int)info.Orientation, info.zoom);
+							}
+						}
+						else {
+							if (pCommand->dwType == 1)
+							{
+								PanCommand* panCommand = (PanCommand*)pDest;
+								pDevice->PtzControlEx(nCh, (_3rd_PTZControlType)panCommand->commandType, panCommand->fSpeed, panCommand->fSpeed, 0, panCommand->bStart);
+								Poco::Logger::get("PCC").information("%s commandType: %d, speed: %d, start: %d"
+									, itorDev->second.platType
+									, (int)panCommand->commandType
+									, (int)panCommand->fSpeed
+									, (int)panCommand->bStart);
+							}
+							else if (pCommand->dwType == 2) {
+								PTZCommand* ptzCommand = (PTZCommand*)pDest;
+								CameraParam info = { 0 };
+								info.PitchAngle = ptzCommand->fP;
+								info.Orientation = ptzCommand->fT;
+								info.zoom = ptzCommand->fZ;
+								pDevice->SetCameraPtz(nCh, info);
+								Poco::Logger::get("PCC").information("%s setptz p: %d, t: %d, z: %d", itorDev->second.platType, (int)info.PitchAngle, (int)info.Orientation, info.zoom);
+							}
+						}
+					}
+				}
+				else {
+					if (!bIvsPlat) {
 						if (pCommand->dwType == 1)
 						{
 							PanCommand* panCommand = (PanCommand*)pDest;
-							pDevice->PtzControlEx(nCh, (_3rd_PTZControlType)panCommand->commandType, panCommand->fSpeed, panCommand->fSpeed, 0, panCommand->bStart);
+							itor->second->PtzControlEx(nCh, (_3rd_PTZControlType)panCommand->commandType, panCommand->fSpeed, panCommand->fSpeed, panCommand->fSpeed, panCommand->bStart);
 							Poco::Logger::get("PCC").information("%s commandType: %d, speed: %d, start: %d"
-											, itorDev->second.platType
-											, (int)panCommand->commandType
-											, (int)panCommand->fSpeed
-											, (int)panCommand->bStart);
+								, itorDev->second.platType
+								, (int)panCommand->commandType
+								, (int)panCommand->fSpeed
+								, (int)panCommand->bStart);
 						}
 						else if (pCommand->dwType == 2) {
 							PTZCommand* ptzCommand = (PTZCommand*)pDest;
@@ -179,30 +240,30 @@ void CDeviceManager::ExecCommand(std::string message)
 							info.PitchAngle = ptzCommand->fP;
 							info.Orientation = ptzCommand->fT;
 							info.zoom = ptzCommand->fZ;
-							pDevice->SetCameraPtz(nCh, info);
+							itor->second->SetCameraPtz(nCh, info);
 							Poco::Logger::get("PCC").information("%s setptz p: %d, t: %d, z: %d", itorDev->second.platType, (int)info.PitchAngle, (int)info.Orientation, info.zoom);
 						}
 					}
-				}
-				else {
-					if (pCommand->dwType == 1)
-					{
-						PanCommand* panCommand = (PanCommand*)pDest;
-						itor->second->PtzControlEx(nCh, (_3rd_PTZControlType)panCommand->commandType, panCommand->fSpeed, panCommand->fSpeed, panCommand->fSpeed, panCommand->bStart);
-						Poco::Logger::get("PCC").information("%s commandType: %d, speed: %d, start: %d"
-							, itorDev->second.platType
-							, (int)panCommand->commandType
-							, (int)panCommand->fSpeed
-							, (int)panCommand->bStart);
-					}
-					else if(pCommand->dwType == 2) {
-						PTZCommand* ptzCommand = (PTZCommand*)pDest;
-						CameraParam info = { 0 };
-						info.PitchAngle = ptzCommand->fP;
-						info.Orientation = ptzCommand->fT;
-						info.zoom = ptzCommand->fZ;
-						itor->second->SetCameraPtz(nCh, info);
-						Poco::Logger::get("PCC").information("%s setptz p: %d, t: %d, z: %d", itorDev->second.platType, (int)info.PitchAngle, (int)info.Orientation, info.zoom);
+					else {
+						if (pCommand->dwType == 1)
+						{
+							PanCommand* panCommand = (PanCommand*)pDest;
+							itor->second->PtzControlEx(strCh, (_3rd_PTZControlType)panCommand->commandType, panCommand->fSpeed, panCommand->fSpeed, panCommand->fSpeed, panCommand->bStart);
+							Poco::Logger::get("PCC").information("%s commandType: %d, speed: %d, start: %d"
+								, itorDev->second.platType
+								, (int)panCommand->commandType
+								, (int)panCommand->fSpeed
+								, (int)panCommand->bStart);
+						}
+						else if (pCommand->dwType == 2) {
+							PTZCommand* ptzCommand = (PTZCommand*)pDest;
+							CameraParam info = { 0 };
+							info.PitchAngle = ptzCommand->fP;
+							info.Orientation = ptzCommand->fT;
+							info.zoom = ptzCommand->fZ;
+							itor->second->SetCameraPtz(strCh, info);
+							Poco::Logger::get("PCC").information("%s setptz p: %d, t: %d, z: %d", itorDev->second.platType, (int)info.PitchAngle, (int)info.Orientation, info.zoom);
+						}
 					}
 				}
 			}
@@ -266,14 +327,17 @@ int CDeviceManager::InitDecodeByName(const char* cPlatType)
 bool CDeviceManager::LoadDecodeLibray(const char* cTag, fDisConn cbDisConnect, __int64 dwUser)
 {
 	if (!strcmp("Syz", cTag)) {
+		Poco::Logger::get("PCC").information(std::string("Syz init ok"));
 		return true;
 	}
 
 	if (!strcmp("GB", cTag)) {
+		Poco::Logger::get("PCC").information(std::string("GB init ok"));
 		return true;
 	}
 
 	if (!strcmp("SmarHTC", cTag)) {
+		Poco::Logger::get("PCC").information(std::string("SmarHTC init ok"));
 		return true;
 	}
 
@@ -373,7 +437,12 @@ bool CDeviceManager::LoadDecodeLibray(const char* cTag, fDisConn cbDisConnect, _
 	}
 	else if (!strcmp("IVS3800", cTag))
 	{
-		Poco::Logger::get("PCC").error(std::string("hik dev sdk init failed"));
+		Poco::Logger::get("PCC").information(std::string("ivs3800 init ok"));
+		return true;
+	}
+	else if (!strcmp("VideoGbPlat", cTag))
+	{
+		Poco::Logger::get("PCC").information(std::string("VideoGbPlat init ok"));
 		return true;
 	}
 	else
@@ -394,6 +463,14 @@ std::shared_ptr<CDeviceInterface>  CDeviceManager::CreateDevice(DevNode dev)
 	{
 		pDevice = std::make_shared<CDaHuaDevice>();
 	}
+	else if (!strcmp("IVS3800", dev.platType.c_str()))
+	{
+		pDevice = std::make_shared<IVS3800_PLAT>();
+	}
+	else if (!strcmp("VideoGbPlat", dev.platType.c_str()))
+	{
+		pDevice = std::make_shared<GB_PLAT>();
+	}
 
 	if (pDevice)
 	{
@@ -410,5 +487,113 @@ std::shared_ptr<CDeviceInterface>  CDeviceManager::CreateDevice(DevNode dev)
 
 	m_mapDevs[dev.Url] = pDevice;
 	return pDevice;
+}
+
+bool CDeviceManager::getPtz(std::string strCh, std::string& strRet,std::string& strDesc)
+{
+	std::map<std::string, std::string>& map_gb = Config::CConfig::GetInstance().m_mapGBID;
+	std::map<std::string, std::string>::iterator itor = map_gb.find(strCh);
+	if (itor != map_gb.end())
+	{
+		std::string key = itor->second;
+		int nCh = -1;
+		//查询设备信息
+		auto itorDev = Config::CConfig::GetInstance().m_mapDevs.find(key);
+		if (itorDev != Config::CConfig::GetInstance().m_mapDevs.end()) {
+			auto itorCh = itorDev->second.m_mapChNode.find(strCh);
+			if (itorCh != itorDev->second.m_mapChNode.end()) {
+				bool bIvsPlat = false; //ivs 和国标平台ch使用的都是字符串
+				if (!strcmp("IVS3800", itorDev->second.platType.c_str()))
+				{
+					bIvsPlat = true;
+				}
+				if (!strcmp("VideoGbPlat", itorDev->second.platType.c_str()))
+				{
+					bIvsPlat = true;
+				}
+				std::cout << itorDev->second.platType.c_str() << std::endl;
+
+				nCh = itorCh->second.ChNo;
+				//查看是否创建此设备
+				auto itor = m_mapDevs.find(key);
+				if (itor == m_mapDevs.end())
+				{
+					//创建设备类
+					if (!InitDecodeByName(itorDev->second.platType.c_str()))
+					{
+						std::shared_ptr<CDeviceInterface>  pDevice = CreateDevice(itorDev->second);
+						if (!pDevice)
+							return false;
+
+						if (bIvsPlat)
+						{
+							//平台查询ptz
+						}
+						else {
+							CameraOriginParam OriginInfo = { 0 };
+							CameraParam Info = { 0 };
+							pDevice->GetCameraParamInfo(nCh, OriginInfo, &Info);
+
+							cJSON* pJson = cJSON_CreateObject();
+							cJSON_AddStringToObject(pJson, "description", "sucess");
+							cJSON_AddStringToObject(pJson, "devId", strCh.c_str());
+							cJSON_AddNumberToObject(pJson, "P", Info.PitchAngle);
+							cJSON_AddNumberToObject(pJson, "T", Info.Orientation);
+							cJSON_AddNumberToObject(pJson, "Z", Info.zoom);
+							char* pOut = cJSON_Print(pJson);
+
+							if (pOut) {
+								strRet = pOut;
+								free(pOut);
+							}
+
+							cJSON_Delete(pJson);
+						}
+					}
+				}
+				else {
+					if (bIvsPlat) {
+						
+					}
+					else {
+						CameraOriginParam OriginInfo = { 0 };
+						CameraParam Info = { 0 };
+						itor->second->GetCameraParamInfo(nCh, OriginInfo, &Info);
+
+						cJSON* pJson = cJSON_CreateObject();
+						cJSON_AddStringToObject(pJson, "description", "sucess");
+						cJSON_AddStringToObject(pJson, "devId", strCh.c_str());
+						cJSON_AddNumberToObject(pJson, "P", Info.PitchAngle);
+						cJSON_AddNumberToObject(pJson, "T", Info.Orientation);
+						cJSON_AddNumberToObject(pJson, "Z", Info.zoom);
+						char* pOut = cJSON_Print(pJson);
+
+						if (pOut) {
+							strRet = pOut;
+							free(pOut);
+						}
+
+						cJSON_Delete(pJson);
+					}
+				}
+			}
+			else {
+				Poco::Logger::get("PCC").warning("ChNode not find this channel [%s]", strCh);
+				strDesc = "ChNode not find this channel";
+				return false;
+			}
+		}
+		else {
+			Poco::Logger::get("PCC").warning("ChDev not find this dev [%s]", key);
+			strDesc = "ChDev not find this dev";
+			return false;
+		}
+	}
+	else {
+		Poco::Logger::get("PCC").warning("devmap not find this channel [%s]", strCh);
+		strDesc = "devmap not find this channel";
+		return false;
+	}
+	return true;
 }
 

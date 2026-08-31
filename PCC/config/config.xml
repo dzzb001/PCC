@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Root>
 <Device url="192.168.130.9:8000:admin:Syz@123++" platType="Hikvison_dev">
-<Channel id="12345678901234567890" chno="0" />
+<Channel id="http://192.168.1.26:82/rtp/11010800002000000230_11010800581314000293.live.flv" chno="0" />
 </Device>
 <Device url="192.168.130.27:37777:admin:Syz@123++" platType="DaHua_dev">
 <Channel id="2" chno="0" />
@@ -9,6 +9,10 @@
 <!--URL 说明 http访问ip:http访问port:登录服务器ip:登录服务器port:用户名:密码:证书-->
 <Device url="192.168.203.36:18531:192.168.31.3:9900:admin:super123:CN" platType="IVS3800">
 <Channel id="00130760000000000101#43b42979e85d4c0bb4e59b3e9724b675" chno="0" />
+</Device>
+<Device url="192.168.203.36:18531:192.168.31.3:9900:admin:super123:CN" platType="VideoGbPlat">
+<!--URL id devid#chid-->
+<Channel id="11010800002000000230#11010800581314000291" chno="0" />
 </Device>
 <Server port="7788" webPort="8877"/>
 <Log Level="Debug" KeepDays="30" />

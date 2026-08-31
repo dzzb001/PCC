@@ -9,15 +9,18 @@
 #define CALLBACK __stdcall
 #endif
 #else
+
 #define _3RD_DEV_DECODE_API 
 #define CALLBACK 
-typedef unsigned char       BYTE;
-typedef long long			__int64;
+
+#ifndef HIKVISION_DEV_SDK  //海康定义的类型我们的冲突了
+typedef unsigned char      BYTE;
+typedef long long		   __int64;
 typedef unsigned int       DWORD;
 typedef __int64			   INT64;
 
-//typedef void* HWND;
-typedef unsigned int HWND;
+typedef unsigned int	   HWND;
+#endif
 
 //typedef BOOL  bool;  //#define BOOL        int, 大华这样定义了，因此冲突了。
 
@@ -186,8 +189,8 @@ typedef struct dev_streaminfo2
 
 #ifdef __cplusplus
 extern "C"
-#endif // _cplusplus
 {
+#endif // _cplusplus
 	/*********************
 	* sdk初始化
 	* 调用一次即可

@@ -416,6 +416,8 @@ Poco::Net::HTTPRequestHandler* RteRequestHandlerFactory::createRequestHandler(co
                 return new ApiRequestHandler(_tokenBucket._queue, m_queueTask, REQUEST_TIME_OUT);
             else if (request.getURI() == SYZ_REQ_PAN_URL || request.getURI() == SYZ_REQ_PAN_URL_)
                 return new PanRequestHandler();
+            else if (request.getURI() == SYZ_QUERY_PTZ_URL || request.getURI() == SYZ_QUERY_PTZ_URL_)
+                return new QueryPtzRequestHandler();
             else
                 return nullptr;
         }
@@ -678,3 +680,53 @@ void PanRequestHandler::handleRequest(Poco::Net::HTTPServerRequest& request, Poc
     return;
 }
 
+//处理查询PTZ请求
+void QueryPtzRequestHandler::handleRequest(Poco::Net::HTTPServerRequest& request, Poco::Net::HTTPServerResponse& response)
+{
+    //支持跨域
+    response.add("Access-Control-Allow-Origin", "*");
+    response.add("Access-Control-Allow-Methods", "POST,GET,OPTIONS,DELETE");
+    response.add("Access-Control-Max-Age", "3600");
+    response.add("Access-Control-Allow-Headers", "x-requested-with,content-type");
+    response.add("Access-Control-Allow-Credentials", "true");
+
+    //step1 获取请求数据
+    std::istream& istr = request.stream();
+    std::ostringstream out_string_stream;
+    StreamCopier::copyStream(istr, out_string_stream);
+    std::string request_body = out_string_stream.str();
+
+    std::string strRet;
+    cJSON* pRoot = cJSON_Parse(request_body.c_str());
+    if (pRoot) {
+        //解析device id
+        std::string strDevId = cJSON_GetStringValue(cJSON_GetObjectItem(pRoot, "devId")) ? cJSON_GetStringValue(cJSON_GetObjectItem(pRoot, "devId")) : "";
+        //获取PTZ,使用同步策略
+        std::string strErr;
+        if (!CDeviceManager::GetInstance().getPtz(strDevId, strRet, strErr))
+        {
+            cJSON* pRoot = cJSON_CreateObject();
+            cJSON_AddStringToObject(pRoot, "description", strErr.c_str());
+            cJSON_AddStringToObject(pRoot, "devId", strDevId.c_str());
+            char* pOut = cJSON_Print(pRoot);
+            if (pOut) {
+                strRet = pOut;
+                free(pOut);
+            }
+            cJSON_Delete(pRoot);
+            pRoot = nullptr;
+        }
+    }
+    else {
+        std::string jsonData = R"(
+        {
+		    "code": 500,
+            "message": "invalid json"
+	    }
+        )";
+        strRet = jsonData;
+    }
+    //处理正常逻辑
+    response.send() << strRet;
+    Poco::Logger::get("RteLogger").debug("get ptz %s", strRet);
+}

@@ -102,7 +102,7 @@ namespace DAHUA_DEVICE_SDK
             std::cout << "Failed to load essential functions" << std::endl;
             if (!DevSdk_Init) std::cout << "  - DevSdk_Init" << std::endl;
             if (!DevSdk_Login) std::cout << "  - DevSdk_Login" << std::endl;
-            if (!DevSdk_Real_Play) std::cout << "  - DevSdk_Real_Play" << std::endl;
+            //if (!DevSdk_Real_Play) std::cout << "  - DevSdk_Real_Play" << std::endl;
             std::cout << "Failed to load essential functions--------" << std::endl;
             FreeDecodeSDK();
             return false;

@@ -155,7 +155,6 @@ int PCCApp::main(const std::vector<std::string>& args)
     int nWebPort = Config::CConfig::GetInstance().GetWebPort();
     CWebServer _webServer(nWebPort);
     _webServer.StartServer();
-    //_webServer.setOnMessage(CDeviceManager::MessageCallback, &manager);
 
     std::cout << "web server start sucess." << std::endl; 
 

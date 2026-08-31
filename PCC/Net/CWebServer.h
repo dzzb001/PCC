@@ -24,6 +24,8 @@
 #define SYZ_REQ_PTZ_URL_                "/syz/pcc/setptz"
 #define SYZ_REQ_PAN_URL                 "/syz/pcc/pan/"
 #define SYZ_REQ_PAN_URL_                "/syz/pcc/pan"
+#define SYZ_QUERY_PTZ_URL               "/syz/pcc/getptz/"
+#define SYZ_QUERY_PTZ_URL_              "/syz/pcc/getptz"
 
 
 using namespace Poco::Net;
@@ -177,5 +179,13 @@ class PanRequestHandler : public Poco::Net::HTTPRequestHandler
 {
 public:
     explicit PanRequestHandler() {}
+    void handleRequest(Poco::Net::HTTPServerRequest& request, Poco::Net::HTTPServerResponse& response);
+};
+
+//处理查询PTZ请求
+class QueryPtzRequestHandler : public Poco::Net::HTTPRequestHandler
+{
+public:
+    explicit QueryPtzRequestHandler() {}
     void handleRequest(Poco::Net::HTTPServerRequest& request, Poco::Net::HTTPServerResponse& response);
 };

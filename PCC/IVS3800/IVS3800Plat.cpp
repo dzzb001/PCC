@@ -33,7 +33,7 @@ long long IVS3800_PLAT::Login(char* ip, int port, char* sUser, char* sPassword)
 {
     // 初始化 SSL
     Poco::Net::initializeSSL();
-
+    //return 0;
     // 创建 Context 并加载客户端证书
     // 使用 PEM 格式文件（包含证书链和私钥）
 #if 0
@@ -195,6 +195,23 @@ int	IVS3800_PLAT::SetCameraPtz(int nCh, CameraParam Info)
 int	IVS3800_PLAT::SetCameraPtz(std::string strCh, CameraParam Info)
 {
     //组装接口json数据
+    cJSON* pJson = cJSON_CreateObject();
+    std::string strReqBody;
+
+    cJSON_AddStringToObject(pJson, "cameraCode", strCh.c_str());
+    cJSON_AddNumberToObject(pJson, "controlCode", static_cast<int>(IVS3800_PTZ_Command::PTZ_ABSOLUTE_MOVE));
+
+    char buf[64] = { 0 };
+    snprintf(buf, sizeof(buf), "%.2f,%.2f,%d", Info.PitchAngle, Info.Orientation, Info.zoom);
+
+    cJSON_AddStringToObject(pJson, "controlPara1", buf);
+    cJSON_AddStringToObject(pJson, "controlPara2", buf);
+
+    char* pOut = cJSON_Print(pJson);
+    strReqBody = pOut;
+    free(pOut);
+
+    SendPtzcontrol(strReqBody);
 
 	return 0;
 }
@@ -234,6 +251,7 @@ int IVS3800_PLAT::PtzControlEx(std::string strCh, _3rd_PTZControlType dwPTZComma
 
     if (bStop)
     {
+        cJSON_AddStringToObject(pJson, "cameraCode", strCh.c_str());
         cJSON_AddNumberToObject(pJson, "controlCode", static_cast<int>(IVS3800_PTZ_Command::PTZ_STOP));
         cJSON_AddStringToObject(pJson, "controlPara1", "");
         cJSON_AddStringToObject(pJson, "controlPara2", "");
@@ -251,11 +269,39 @@ int IVS3800_PLAT::PtzControlEx(std::string strCh, _3rd_PTZControlType dwPTZComma
         case PTZ_UP_CONTROL:
             command = IVS3800_PTZ_Command::PTZ_UP;
             break;
-            //....
-        default:
+        case PTZ_DOWN_CONTROL:
+            command = IVS3800_PTZ_Command::PTZ_DOWN;
             break;
+        case PTZ_LEFT_CONTROL:
+            command = IVS3800_PTZ_Command::PTZ_LEFT;
+            break;
+        case PTZ_RIGHT_CONTROL:
+            command = IVS3800_PTZ_Command::PTZ_RIGHT;
+            break;
+        case PTZ_LEFTTOP:
+            command = IVS3800_PTZ_Command::PTZ_UP_LEFT;
+            break;
+        case PTZ_RIGHTTOP:
+            command = IVS3800_PTZ_Command::PTZ_UP_RIGHT;
+            break;
+        case PTZ_LEFTDOWN:
+            command = IVS3800_PTZ_Command::PTZ_DOWN_LEFT;
+            break;
+        case PTZ_RIGHTDOWN:
+            command = IVS3800_PTZ_Command::PTZ_DOWN_RIGHT;
+            break;
+        case PTZ_ZOOM_ADD_CONTROL:
+            command = IVS3800_PTZ_Command::PTZ_LENS_ZOOM_IN;
+            break;
+        case PTZ_ZOOM_DEC_CONTROL:
+            command = IVS3800_PTZ_Command::PTZ_LENS_ZOOM_OUT;
+            break;
+        default:
+            Poco::Logger::get("PCC").warning("Unsupported PTZ command: %d", static_cast<int>(dwPTZCommand));
+            cJSON_Delete(pJson);
+            return -1;
         }
-
+        cJSON_AddStringToObject(pJson, "cameraCode", strCh.c_str());
         cJSON_AddNumberToObject(pJson, "controlCode", static_cast<int>(command));
         cJSON_AddStringToObject(pJson, "controlPara1", std::to_string(static_cast<int>(mode)).c_str());
         cJSON_AddStringToObject(pJson, "controlPara2", std::to_string(static_cast<int>(nSpeed)).c_str());
@@ -556,19 +602,117 @@ bool IVS3800_PLAT::DoReconnect()
 //发送云台控制
 int IVS3800_PLAT::SendPtzcontrol(std::string strReqBody)
 {
-    // 检查连接状态，如果断开则触发重连
-    if (!m_bConnected.load())
+    try
     {
-        Poco::Logger::get("PCC").warning("SendPtzcontrol: not connected, try reconnect");
-        if (!DoReconnect())
+        // 检查连接状态，如果断开则触发重连
+        if (!m_bConnected.load())
         {
-            Poco::Logger::get("PCC").error("SendPtzcontrol: reconnect failed");
-            return -1;
+            Poco::Logger::get("PCC").warning("SendPtzcontrol: not connected, try reconnect");
+            if (!DoReconnect())
+            {
+                Poco::Logger::get("PCC").error("SendPtzcontrol: reconnect failed");
+                return -1;
+            }
         }
+        
+        // 创建 HTTPS 会话
+        Poco::Net::HTTPSClientSession session(m_strServerIp, m_nServerPort, m_httpContext);
+        session.setTimeout(Poco::Timespan(10, 0));  // 10秒超时
+        
+        // 创建 POST 请求
+        Poco::Net::HTTPRequest request(
+            Poco::Net::HTTPRequest::HTTP_POST, 
+            _PTZ_CONTROL_URL, 
+            Poco::Net::HTTPMessage::HTTP_1_1
+        );
+        
+        // 设置请求头
+        request.setContentType("application/json;charset=UTF-8");
+        request.set("Cookie", m_strCookie);
+        request.setContentLength(strReqBody.size());
+        
+        // 发送请求
+        std::ostream& os = session.sendRequest(request);
+        os << strReqBody;
+        
+        // 接收响应
+        Poco::Net::HTTPResponse response;
+        std::istream& rs = session.receiveResponse(response);
+        
+        // 检查 HTTP 状态
+        if (response.getStatus() != Poco::Net::HTTPResponse::HTTP_OK) 
+        {
+            Poco::Logger::get("PCC").error("PTZ control HTTP Error: %d %s", 
+                (int)response.getStatus(), response.getReason());
+            
+            // 如果是401或403，可能是session失效，标记断开连接
+            if (response.getStatus() == Poco::Net::HTTPResponse::HTTP_UNAUTHORIZED ||
+                response.getStatus() == Poco::Net::HTTPResponse::HTTP_FORBIDDEN)
+            {
+                m_bConnected = false;
+            }
+            return -2;
+        }
+        
+        // 读取响应体
+        std::string responseBody;
+        Poco::StreamCopier::copyToString(rs, responseBody);
+        
+        // 解析 JSON 响应
+        cJSON* pJson = cJSON_Parse(responseBody.c_str());
+        if (!pJson)
+        {
+            Poco::Logger::get("PCC").error("PTZ control failed, invalid JSON: %s", responseBody);
+            return -3;
+        }
+        
+        cJSON* pResultCode = cJSON_GetObjectItem(pJson, "resultCode");
+        int resultCode = -1;
+        if (pResultCode)
+        {
+            resultCode = pResultCode->valueint;
+        }
+        
+        cJSON* pLockStatus = cJSON_GetObjectItem(pJson, "lockStatus");
+        int lockStatus = 0;
+        if (pLockStatus)
+        {
+            lockStatus = pLockStatus->valueint;
+        }
+        
+        cJSON_Delete(pJson);
+        
+        if (resultCode != 0)
+        {
+            Poco::Logger::get("PCC").error("PTZ control failed, resultCode=%d, lockStatus=%d", resultCode, lockStatus);
+            // 如果resultCode表示session失效，标记断开
+            if (resultCode == -1 || resultCode == 401 || resultCode == 403)
+            {
+                m_bConnected = false;
+            }
+            return -4;
+        }
+        
+        Poco::Logger::get("PCC").debug("PTZ control success, lockStatus=%d", lockStatus);
+        return 0;
     }
-    
-    // TODO: 实现云台控制HTTP请求
-    // 如果请求失败，标记断开连接
-    
-    return 0;
+    catch (Poco::Exception& ex)
+    {
+        Poco::Logger::get("PCC").error("SendPtzcontrol exception: %s", ex.displayText());
+        // 网络异常，标记断开连接
+        m_bConnected = false;
+        return -5;
+    }
+    catch (std::exception& ex)
+    {
+        Poco::Logger::get("PCC").error("SendPtzcontrol std exception: %s", std::string(ex.what()));
+        m_bConnected = false;
+        return -6;
+    }
+    catch (...)
+    {
+        Poco::Logger::get("PCC").error("SendPtzcontrol unknown exception");
+        m_bConnected = false;
+        return -7;
+    }
 }

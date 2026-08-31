@@ -40,6 +40,11 @@ source_group("DahuaDev" FILES ${GLOBDahuaDev})
 file(GLOB GLOBIVS3800 "./PCC/IVS3800/*.cpp" "./PCC/IVS3800/*.h")
 source_group("IVS3800" FILES ${GLOBIVS3800})
 
+#wvp pro 国标平台
+file(GLOB GLOB_GB_Plat "./PCC/GB_Plat/*.cpp" "./PCC/GB_Plat/*.h")
+source_group("GB_Plat" FILES ${GLOB_GB_Plat})
+
+
 
 add_executable (PCC ${MAIN_SOURCES}
 							${GLOBThrdSdk}
@@ -47,6 +52,7 @@ add_executable (PCC ${MAIN_SOURCES}
 							${GLOBHikDev}
 							${GLOBDahuaDev}
 							${GLOBIVS3800}
+							${GLOB_GB_Plat}
 							)
 
 target_include_directories(PCC PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
@@ -78,6 +84,8 @@ elseif(UNIX)
 target_link_libraries(PCC PUBLIC
 	${CMAKE_POCO_DIR}/lib/libPocoFoundation.so
 	${CMAKE_POCO_DIR}/lib/libPocoNet.so
+	${CMAKE_POCO_DIR}/lib/libPocoNetSSL.so
+	${CMAKE_POCO_DIR}/lib/libPocoCrypto.so
 	${CMAKE_POCO_DIR}/lib/libPocoUtil.so
 	${CMAKE_POCO_DIR}/lib/libPocoJSON.so
 	${CMAKE_POCO_DIR}/lib/libPocoXML.so
@@ -104,6 +112,8 @@ if(WIN32)
             \"${CMAKE_POCO_DIR}/bin/PocoFoundation.dll\"
             \"${CMAKE_POCO_DIR}/bin/PocoNet.dll\"
             \"${CMAKE_POCO_DIR}/bin/PocoUtil.dll\"
+            \"${CMAKE_POCO_DIR}/bin/PocoNetSSL.dll\"
+            \"${CMAKE_POCO_DIR}/bin/PocoCrypto.dll\"
             \"${CMAKE_POCO_DIR}/bin/PocoJSON.dll\"
             \"${CMAKE_POCO_DIR}/bin/PocoXML.dll\"
             DESTINATION \"\${CMAKE_INSTALL_PREFIX}/bin\"
@@ -120,21 +130,6 @@ if(WIN32)
         ")
     endif()
 
-#    # 安装 Poco DLL 运行时库
-#    install(FILES
-#        ${CMAKE_POCO_DIR}/bin/PocoFoundation.dll
-#        ${CMAKE_POCO_DIR}/bin/PocoNet.dll
-#        ${CMAKE_POCO_DIR}/bin/PocoUtil.dll
-#        DESTINATION bin
-#    )
-#    
-#    # 复制 SDK 插件目录（如果需要）
-#    if(EXISTS ${CMAKE_SOURCE_DIR}/windows_plugins/sdk_plugins)
-#        install(DIRECTORY ${CMAKE_SOURCE_DIR}/windows_plugins/sdk_plugins/
-#            DESTINATION bin/sdk_plugins
-#        )
-#    endif()
-    
 # Linux/Unix 平台依赖库安装
 elseif(UNIX)
 
@@ -147,6 +142,8 @@ elseif(UNIX)
     install(FILES
         ${CMAKE_POCO_DIR}/lib/libPocoFoundation.so
         ${CMAKE_POCO_DIR}/lib/libPocoNet.so
+        ${CMAKE_POCO_DIR}/lib/libPocoNetSSL.so
+        ${CMAKE_POCO_DIR}/lib/libPocoCrypto.so
         ${CMAKE_POCO_DIR}/lib/libPocoUtil.so
         ${CMAKE_POCO_DIR}/lib/libPocoJSON.so
         ${CMAKE_POCO_DIR}/lib/libPocoXML.so

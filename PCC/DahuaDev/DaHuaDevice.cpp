@@ -58,7 +58,6 @@ int CDaHuaDevice::Logout(long long lHandle)
 }
 int CDaHuaDevice::GetCameraParamInfo(int nCh, CameraOriginParam OriginInfo, PCameraParam pInfo)
 {
-#if 0
 	if (m_hLogin < 0)
 	{
 		//Log(Tool::Warning, "dahua device is't login");
@@ -80,16 +79,13 @@ int CDaHuaDevice::GetCameraParamInfo(int nCh, CameraOriginParam OriginInfo, PCam
 		if (pInfo->zoom <= 0)
 			pInfo->zoom = 1;
 
-		//获取视场角
-		float fAspect = 1920.0 / 1080.0;
-		CCoordRotateAngle::GetCameraViewRange(OriginInfo, fAspect, pInfo->zoom, pInfo->HorizontalAngle, pInfo->VerticalAngle);
+		//获取视场角，
+		//float fAspect = 1920.0 / 1080.0;
+		//CCoordRotateAngle::GetCameraViewRange(OriginInfo, fAspect, pInfo->zoom, pInfo->HorizontalAngle, pInfo->VerticalAngle);
 		return 0;
 	}
 	else
 		return -1;
-#else
-	return 0;
-#endif
 }
 
 int CDaHuaDevice::SetCameraPtz(int nCh, CameraParam Info)

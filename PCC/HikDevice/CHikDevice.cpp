@@ -72,7 +72,6 @@ int	CHikDevice::SetPSRecvCallback(long long lHandle, fGPSRcvCallback fuc, void* 
 
 int	CHikDevice::GetCameraParamInfo(int nCh, CameraOriginParam OriginInfo, PCameraParam pInfo)
 {
-#if 0
 	stuPtz_position info = { 0 };
 	if (HIKVISION_DEVICE_SDK::DevSdk_GetPtz && HIKVISION_DEVICE_SDK::DevSdk_GetPtz(m_hLogin, nCh, &info))
 	{
@@ -94,18 +93,14 @@ int	CHikDevice::GetCameraParamInfo(int nCh, CameraOriginParam OriginInfo, PCamer
 		if (pInfo->zoom <= 0)
 			pInfo->zoom = 1;
 		//获取视场角
-		float fAspect = 1920.0 / 1080.0;
+		//float fAspect = 1920.0 / 1080.0;
 		//if (m_nWidth > 0 && m_nHeight > 0)
 		//fAspect = (float)m_nWidth / (float)m_nHeight;
-		CCoordRotateAngle::GetCameraViewRange(OriginInfo, fAspect, pInfo->zoom, pInfo->HorizontalAngle, pInfo->VerticalAngle);
-
+		//CCoordRotateAngle::GetCameraViewRange(OriginInfo, fAspect, pInfo->zoom, pInfo->HorizontalAngle, pInfo->VerticalAngle);
 		return 0;
 	}
 	else
 		return -1;
-#else
-	return -1;
-#endif
 }
 
 int	CHikDevice::SetCameraPtz(int nCh, CameraParam Info)

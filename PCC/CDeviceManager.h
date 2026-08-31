@@ -19,13 +19,14 @@ public:
 	void run();
 
 	void pushMessage(std::string message);
-	void ExecCommand(std::string message);
+	bool getPtz(std::string strCh, std::string& strRet, std::string& strDesc);
 
 	static void MessageCallback(const std::string& msg, const Poco::Net::SocketAddress& client, void* pUser);
 	static CDeviceManager& GetInstance() { return s_DeviceManager; }
 	//静态实例
 	static CDeviceManager		s_DeviceManager;
 private:
+	void ExecCommand(std::string message);
 	//设备相关接口
 	bool IsLoadSdk(const char* cPlatType);
 	bool LoadSdk(const char* cPlatType);

@@ -106,7 +106,6 @@ private:
 	//发送登出平台
 	int SendLogout();
 
-
 	void Keepalive_thread();
 
 	//接口发送心跳
@@ -142,7 +141,7 @@ private:
 	std::mutex			m_mtxReconnect;				// 重连锁
 
 	// 重连配置
-	static constexpr int MAX_RECONNECT_COUNT = 5;			// 最大重连次数
+	static constexpr int MAX_RECONNECT_COUNT = 50;			// 最大重连次数
 	static constexpr int RECONNECT_BASE_INTERVAL = 5;		// 基础重连间隔(秒)
 	static constexpr int RECONNECT_MAX_INTERVAL = 300;		// 最大重连间隔(秒)
 };
